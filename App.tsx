@@ -1,36 +1,35 @@
 import React from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { Dashboard } from './components/Dashboard';
-import { PhaseDraw } from './components/PhaseDraw';
-import { PhasePresentation } from './components/PhasePresentation';
-import { PhaseInterview } from './components/PhaseInterview';
-import { PhaseEvaluation } from './components/PhaseEvaluation';
-import { useStore } from './store';
+import { AdminConsolePage } from './pages/AdminConsolePage';
+import { DashboardPage } from './pages/DashboardPage';
+import { LandingPage } from './pages/LandingPage';
+import { LessonDetailPage } from './pages/LessonDetailPage';
+import { LoginPage } from './pages/LoginPage';
+import { ModulesCatalogPage } from './pages/ModulesCatalogPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PracticePage } from './pages/PracticePage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ResultsPage } from './pages/ResultsPage';
 
 const App: React.FC = () => {
-  const { currentPhase } = useStore();
-
-  const renderPhase = () => {
-    switch (currentPhase) {
-      case 'dashboard':
-        return <Dashboard />;
-      case 'draw':
-        return <PhaseDraw />;
-      case 'presentation':
-        return <PhasePresentation />;
-      case 'interview':
-        return <PhaseInterview />;
-      case 'evaluation':
-        return <PhaseEvaluation />;
-      default:
-        return <Dashboard />;
-    }
-  };
-
   return (
-    <Layout>
-      {renderPhase()}
-    </Layout>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<LandingPage />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="modules" element={<ModulesCatalogPage />} />
+          <Route path="lessons/:lessonId" element={<LessonDetailPage />} />
+          <Route path="practice" element={<PracticePage />} />
+          <Route path="results" element={<ResultsPage />} />
+          <Route path="admin" element={<AdminConsolePage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 };
 
