@@ -1,26 +1,28 @@
 {
-  "name": "simulateur-oral-taalim---svt",
+  "name": "simulateur-oral-taalim-svt",
   "private": true,
   "version": "0.0.0",
-  "type": "module",
+  "description": "Full-stack simulator for CRMEF oral exams - SVT specialization",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev:frontend": "cd apps/frontend && npm run dev",
+    "dev:backend": "cd apps/backend && npm run dev",
+    "dev:all": "npm-run-all --parallel dev:frontend dev:backend",
+    "build": "npm-run-all --sequential build:backend build:frontend",
+    "build:frontend": "cd apps/frontend && npm run build",
+    "build:backend": "cd apps/backend && npm run build",
+    "start:frontend": "cd apps/frontend && npm run preview",
+    "start:backend": "cd apps/backend && npm start",
+    "install:all": "npm install && cd apps/frontend && npm install && cd ../backend && npm install",
+    "lint": "npm-run-all lint:*",
+    "type-check": "npm-run-all type-check:*",
+    "type-check:frontend": "cd apps/frontend && tsc --noEmit",
+    "type-check:backend": "cd apps/backend && tsc --noEmit"
   },
-  "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "zustand": "^5.0.8",
-    "@google/genai": "^1.30.0",
-    "lucide-react": "^0.555.0",
-    "recharts": "^3.5.1",
-    "framer-motion": "^12.23.24"
-  },
+  "workspaces": [
+    "apps/frontend",
+    "apps/backend"
+  ],
   "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@vitejs/plugin-react": "^5.0.0",
-    "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "npm-run-all": "^4.1.5"
   }
 }
