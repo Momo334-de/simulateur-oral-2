@@ -48,3 +48,12 @@ export enum AppMode {
   STRICT = 'STRICT',
   COACH = 'COACH'
 }
+
+export type DifficultyLevel = 'easy' | 'medium' | 'hard';
+export type QuestionType = 'mcq' | 'essay';
+
+export interface RubricCriterion {
+  name: string;
+  maxScore: number;
+  description: string;
+}
