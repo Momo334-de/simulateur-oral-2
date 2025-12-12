@@ -1,4 +1,4 @@
-import { Topic } from './types';
+import { Topic } from './src/types';
 
 export const SVT_TOPICS: Topic[] = [
   // 1AC
