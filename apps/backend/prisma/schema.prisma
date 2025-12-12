@@ -1,0 +1,293 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String   // In production, this should be hashed
+  role      UserRole @default(LEARNER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts    Attempt[]
+  results     Result[]
+  progress    LearningProgress[]
+  Notification Notification[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  LEARNER
+  ADMIN
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+  objectives  String[] // JSON array of learning objectives
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons              Lesson[]
+  examModuleMapping    ExamModuleMapping[]
+  learningProgress     LearningProgress[]
+  moduleCompletionStatus ModuleCompletionStatus[]
+
+  @@map("modules")
+}
+
+model Lesson {
+  id              String   @id @default(cuid())
+  moduleId        String
+  module          Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           String
+  contentOutline  String   // Markdown or rich text content outline
+  resources       String[] // Array of resource links/references
+  position        Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("lessons")
+}
+
+model Question {
+  id            String   @id @default(cuid())
+  type          QuestionType
+  difficulty    Difficulty
+  stem          String   // Question text/prompt
+  explanation   String   // Detailed explanation of the answer
+  position      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // For MCQ questions
+  choices       QuestionChoice[]
+  correctChoice String? // ID of the correct choice (for MCQ)
+
+  // For SHORT/ESSAY questions
+  answerKey     String? // Model answer or grading rubric
+  rubric        GradingRubric?
+
+  // Relations
+  examQuestions ExamQuestion[]
+  attemptAnswers AttemptAnswer[]
+
+  @@map("questions")
+}
+
+enum QuestionType {
+  MCQ
+  SHORT
+  ESSAY
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model QuestionChoice {
+  id          String   @id @default(cuid())
+  questionId  String
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text        String   // Choice text
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@map("question_choices")
+}
+
+model GradingRubric {
+  id          String   @id @default(cuid())
+  questionId  String   @unique
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  criteria    RubricCriterion[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("grading_rubrics")
+}
+
+model RubricCriterion {
+  id          String   @id @default(cuid())
+  rubricId    String
+  rubric      GradingRubric @relation(fields: [rubricId], references: [id], onDelete: Cascade)
+  name        String   // e.g., "Clarity", "Accuracy", "Completeness"
+  maxPoints   Int      // Maximum points for this criterion
+  description String   // Description of the criterion
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@map("rubric_criteria")
+}
+
+model Exam {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  isMockExam  Boolean  @default(true)
+  duration    Int      // Duration in minutes
+  passingScore Float   @default(60.0) // Passing score percentage
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  moduleMapping ExamModuleMapping[]
+  questions     ExamQuestion[]
+  attempts      Attempt[]
+
+  @@map("exams")
+}
+
+model ExamModuleMapping {
+  id       String @id @default(cuid())
+  examId   String
+  exam     Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  moduleId String
+  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, moduleId])
+  @@map("exam_module_mapping")
+}
+
+model ExamQuestion {
+  id         String @id @default(cuid())
+  examId     String
+  exam       Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position   Int    @default(0)
+
+  @@unique([examId, questionId])
+  @@map("exam_questions")
+}
+
+model Attempt {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examId    String
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  startedAt DateTime @default(now())
+  submittedAt DateTime?
+  status    AttemptStatus @default(IN_PROGRESS)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  answers    AttemptAnswer[]
+  result     Result?
+
+  @@map("attempts")
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+model AttemptAnswer {
+  id         String   @id @default(cuid())
+  attemptId  String
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  
+  // Answer data (can be choice ID for MCQ, or text for SHORT/ESSAY)
+  answer     String
+  
+  // Grading
+  isCorrect  Boolean?
+  score      Float?
+  feedback   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("attempt_answers")
+}
+
+model Result {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptId String   @unique
+  attempt   Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  
+  totalScore    Float
+  maxScore      Float
+  percentage    Float
+  passed        Boolean
+  completedAt   DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("results")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      NotificationType
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notifications")
+}
+
+enum NotificationType {
+  EXAM_AVAILABLE
+  RESULT_READY
+  PROGRESS_UPDATE
+  REMINDER
+}
+
+model LearningProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moduleId  String
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  
+  lessonsCompleted Int   @default(0)
+  questionsAnswered Int  @default(0)
+  averageScore     Float @default(0)
+  completionPercentage Float @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, moduleId])
+  @@map("learning_progress")
+}
+
+model ModuleCompletionStatus {
+  id        String   @id @default(cuid())
+  moduleId  String
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  
+  isComplete Boolean @default(false)
+  completedAt DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("module_completion_status")
+}
